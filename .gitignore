@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Datos originales
+data/raw/*.csv
+
+# Credenciales
+.env
+
+# macOS
+.DS_Store
