@@ -1,6 +1,7 @@
 # Análisis del mercado internacional de fichajes de fútbol (2005-2024)
 
 ## Proyecto final de Bases de Datos | ITAM
+Valentino López Vargas  223908
 
 ### 1. Descripción del proyecto
 
@@ -267,11 +268,29 @@ Ejemplo de lectura: `curl 'http://127.0.0.1:8000/transferencias?anio=2024&limit=
 
 El 2 de diciembre de 2026 se ejecutó exitosamente `api/smoke_test_transferencia.py` contra PostgreSQL 18.6 mediante FastAPI.
 
-La prueba verificó la creación atómica de una transferencia artificial y sus dos participaciones, la recuperación del evento, el rechazo de duplicados, la actualización y reconstrucción del importe, la activación de los triggers de integridad, el rollback ante modificaciones inválidas y la eliminación del evento junto con sus participaciones.
+| Prueba | Resultado |
+|---|---|
+| Creación atómica de una transferencia y sus dos lados | OK |
+| Lectura del evento | OK |
+| Rechazo de claves duplicadas | OK |
+| Actualización y reconstrucción del importe | OK |
+| Activación de triggers de integridad | OK |
+| Rollback ante modificaciones inválidas | OK |
+| Eliminación del evento y sus participaciones | OK |
+| Limpieza de registros artificiales | OK |
 
-Todas las comprobaciones fueron exitosas, incluida la limpieza de los registros artificiales utilizados durante la prueba.
+Posteriormente, se verificaron los conteos directamente en PostgreSQL:
 
-Para generar los resultados en otra terminal activa el mismo entorno y configura DATABASE_URL; luego ejecuta `python -m api.resultados`.
+| Entidad | Registros |
+|---|---:|
+| Transferencias | 141,538 |
+| Participaciones origen-destino | 283,076 |
+| Jugadores | 41,734 |
+| Jugador artificial de prueba | 0 |
+
+La prueba confirma el funcionamiento del ciclo CRUD completo de una transferencia artificial, la aplicación de las restricciones de integridad y la eliminación de los registros utilizados durante la prueba.
+
+La replicación completa desde una base vacía permanece pendiente de certificación experimental.
 
 ### 12. Scripts adicionales
 
@@ -283,6 +302,7 @@ Para generar los resultados en otra terminal activa el mismo entorno y configura
 | api/main.py | API REST y CRUD transaccional |
 | api/resultados.py | Exporta las tablas analíticas a Markdown, no transforma los datos de origen |
 | api/smoke_test.py | Prueba local de API |
+| api/smoke_test_transferencia.py | Prueba de integración CRUD de transferencias, integridad y rollback |
 
 ### 13. Resultados de exploración y decisiones de diseño
 
