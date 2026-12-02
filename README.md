@@ -261,7 +261,15 @@ Para claves compuestas repetir `key` en el orden que devuelve GET /tablas; los I
 {"jugador_id":"123","ventana_id":"2024_s","edad":23,"valor_mercado":2.5,"fee_texto":"€1.5m","origen":{"alias_id":1,"liga_id":"L1","observacion_id":1},"destino":{"alias_id":2,"liga_id":"L2","observacion_id":2}}
 ```
 
-Ejemplo de lectura: `curl 'http://127.0.0.1:8000/transferencias?anio=2024&limit=2'`. Con el servidor iniciado, en otra terminal y sobre una réplica, `python -m api.smoke_test` verifica CRUD básico, unicidad y lectura. El 1 de diciembre de 2026 se ejecutó esta prueba contra la instancia local PostgreSQL 18.6: CRUD básico sobre una nacionalidad artificial, conflicto de unicidad, lectura y listado: OK. También se verificó el arranque del servidor y Swagger. No se ha comprobado todavía el ciclo CRUD completo de un evento de transferencia ni la replicación desde cero.
+Ejemplo de lectura: `curl 'http://127.0.0.1:8000/transferencias?anio=2024&limit=2'`. Con el servidor iniciado, en otra terminal y sobre una réplica, `python -m api.smoke_test` verifica CRUD básico, unicidad y lectura. El 1 de diciembre de 2026 se ejecutó esta prueba contra la instancia local PostgreSQL 18.6: CRUD básico sobre una nacionalidad artificial, conflicto de unicidad, lectura y listado: OK. También se verificó el arranque del servidor y Swagger. 
+
+#### Prueba de integración CRUD de transferencias
+
+El 2 de diciembre de 2026 se ejecutó exitosamente `api/smoke_test_transferencia.py` contra PostgreSQL 18.6 mediante FastAPI.
+
+La prueba verificó la creación atómica de una transferencia artificial y sus dos participaciones, la recuperación del evento, el rechazo de duplicados, la actualización y reconstrucción del importe, la activación de los triggers de integridad, el rollback ante modificaciones inválidas y la eliminación del evento junto con sus participaciones.
+
+Todas las comprobaciones fueron exitosas, incluida la limpieza de los registros artificiales utilizados durante la prueba.
 
 Para generar los resultados en otra terminal activa el mismo entorno y configura DATABASE_URL; luego ejecuta `python -m api.resultados`.
 
