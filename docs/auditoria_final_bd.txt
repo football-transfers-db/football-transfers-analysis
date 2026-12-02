@@ -1,0 +1,1150 @@
+
+
+=== sql/02_exploracion.sql ===
+
+Consulta 1
+SELECT COUNT(*) AS registros
+FROM staging.transferencias_raw
+['registros']
+Total filas: 1
+(141538,)
+
+Consulta 2
+SELECT COUNT(*) AS atributos
+FROM information_schema.columns
+WHERE table_schema = 'staging'
+  AND table_name = 'transferencias_raw'
+['atributos']
+Total filas: 1
+(48,)
+
+Consulta 3
+SELECT
+    atributo,
+    COUNT(DISTINCT NULLIF(TRIM(valor), '')) AS valores_distintos,
+    COUNT(*) FILTER (
+        WHERE NULLIF(TRIM(valor), '') IS NULL
+    ) AS valores_ausentes
+FROM staging.transferencias_raw AS t
+CROSS JOIN LATERAL
+    jsonb_each_text(TO_JSONB(t)) AS j(atributo, valor)
+GROUP BY atributo
+ORDER BY valores_distintos DESC
+['atributo', 'valores_distintos', 'valores_ausentes']
+Total filas: 48
+('transfer_key', 141538, 0)
+('delta_tot_mv', 44322, 0)
+('player_id', 41734, 0)
+('player_name', 40525, 0)
+('player_url_name', 40455, 0)
+('delta_avg_mv', 23173, 0)
+('delta_source_avg_mv', 11644, 0)
+('date_of_birth', 11247, 0)
+('delta_target_avg_mv', 11087, 0)
+('last_club', 9611, 0)
+('current_club', 5868, 0)
+('target_club_tot_mv', 4532, 0)
+('source_club_tot_mv', 4529, 0)
+('fee', 3844, 13)
+('target_club', 2552, 0)
+('source_club', 2488, 0)
+('nationality', 2031, 0)
+('source_club_avg_mv', 1951, 0)
+('target_club_avg_mv', 1951, 0)
+('target_club_id', 1528, 0)
+('source_club_id', 1497, 0)
+('fee_cleaned', 1268, 75472)
+('market_value', 291, 0)
+('delta_source_avg_age', 286, 0)
+('delta_target_avg_age', 280, 0)
+('delta_avg_age', 266, 0)
+('source_club_avg_age', 109, 0)
+('target_club_avg_age', 109, 0)
+('delta_n_players', 106, 0)
+('delta_foreigners', 78, 0)
+('target_club_n_players', 64, 0)
+('source_club_n_players', 62, 0)
+('target_league_id', 50, 0)
+('source_league_id', 50, 0)
+('target_league', 47, 0)
+('source_league', 47, 0)
+('target_club_foreigners', 43, 0)
+('source_club_foreigners', 43, 0)
+('timestamp', 40, 0)
+('source_country', 37, 0)
+('target_country', 37, 0)
+('age', 28, 0)
+('adjusted_season', 21, 0)
+('season', 20, 0)
+('year', 20, 0)
+('position', 17, 0)
+('role', 4, 0)
+('transfer_period', 2, 0)
+
+Consulta 4
+SELECT transfer_key, COUNT(*) AS repeticiones
+FROM staging.transferencias_raw
+GROUP BY transfer_key
+HAVING COUNT(*) > 1
+['transfer_key', 'repeticiones']
+Total filas: 0
+
+Consulta 5
+SELECT
+    MIN(year::INTEGER) AS primer_anio,
+    MAX(year::INTEGER) AS ultimo_anio,
+    COUNT(DISTINCT timestamp) AS ventanas
+FROM staging.transferencias_raw
+['primer_anio', 'ultimo_anio', 'ventanas']
+Total filas: 1
+(2005, 2024, 40)
+
+Consulta 6
+SELECT
+    MIN(age::INTEGER) AS edad_minima,
+    MAX(age::INTEGER) AS edad_maxima,
+    ROUND(AVG(age::NUMERIC), 2) AS edad_promedio,
+    MIN(NULLIF(TRIM(fee_cleaned), '')::NUMERIC) AS fichaje_minimo,
+    MAX(NULLIF(TRIM(fee_cleaned), '')::NUMERIC) AS fichaje_maximo,
+    ROUND(
+        AVG(NULLIF(TRIM(fee_cleaned), '')::NUMERIC), 2
+    ) AS fichaje_promedio
+FROM staging.transferencias_raw
+['edad_minima', 'edad_maxima', 'edad_promedio', 'fichaje_minimo', 'fichaje_maximo', 'fichaje_promedio']
+Total filas: 1
+(16, 43, Decimal('25.09'), Decimal('0.0'), Decimal('222.0'), Decimal('1.40'))
+
+Consulta 7
+SELECT
+    role,
+    position,
+    COUNT(*) AS transferencias
+FROM staging.transferencias_raw
+GROUP BY role, position
+ORDER BY transferencias DESC
+['role', 'position', 'transferencias']
+Total filas: 17
+('Attacker', 'Centre-Forward', 27958)
+('Defender', 'Centre-Back', 24078)
+('Midfielder', 'Central Midfield', 14701)
+('Midfielder', 'Defensive Midfield', 11410)
+('Goalkeeper', 'Goalkeeper', 11208)
+('Defender', 'Left-Back', 10005)
+('Midfielder', 'Attacking Midfield', 9802)
+('Defender', 'Right-Back', 9160)
+('Attacker', 'Right Winger', 8504)
+('Attacker', 'Left Winger', 8391)
+('Midfielder', 'Left Midfield', 2259)
+('Midfielder', 'Right Midfield', 2155)
+('Attacker', 'Second Striker', 1412)
+('Midfielder', 'Midfielder', 195)
+('Attacker', 'Striker', 172)
+('Defender', 'Defender', 126)
+('Defender', 'Sweeper', 2)
+
+Consulta 8
+SELECT
+    year::INTEGER AS anio,
+    COUNT(*) AS transferencias
+FROM staging.transferencias_raw
+GROUP BY year::INTEGER
+ORDER BY anio
+['anio', 'transferencias']
+Total filas: 20
+(2005, 3862)
+(2006, 4495)
+(2007, 5136)
+(2008, 5765)
+(2009, 6094)
+(2010, 6984)
+(2011, 6965)
+(2012, 6983)
+(2013, 7425)
+(2014, 7621)
+(2015, 7727)
+(2016, 7818)
+(2017, 8126)
+(2018, 8034)
+(2019, 7961)
+(2020, 7463)
+(2021, 8059)
+(2022, 8435)
+(2023, 8344)
+(2024, 8241)
+
+Consulta 9
+WITH datos AS (
+    SELECT
+        atributo,
+        NULLIF(TRIM(valor), '') AS valor
+    FROM staging.transferencias_raw AS t
+    CROSS JOIN LATERAL
+        jsonb_each_text(TO_JSONB(t)) AS j(atributo, valor)
+    WHERE atributo IN (
+        'age', 'year', 'market_value', 'fee_cleaned',
+        'source_club_n_players',
+        'source_club_foreigners',
+        'source_club_avg_age',
+        'source_club_avg_mv',
+        'source_club_tot_mv',
+        'target_club_n_players',
+        'target_club_foreigners',
+        'target_club_avg_age',
+        'target_club_avg_mv',
+        'target_club_tot_mv'
+    )
+    OR atributo LIKE 'delta_%'
+),
+numericos AS (
+    SELECT
+        atributo,
+        valor,
+        CASE
+            WHEN valor ~ '^[+-]?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$'
+            THEN valor::NUMERIC
+        END AS numero
+    FROM datos
+)
+SELECT
+    atributo,
+    COUNT(numero) AS datos_validos,
+    COUNT(*) FILTER (WHERE valor IS NULL) AS ausentes,
+    COUNT(*) FILTER (
+        WHERE valor IS NOT NULL AND numero IS NULL
+    ) AS invalidos,
+    MIN(numero) AS minimo,
+    MAX(numero) AS maximo,
+    ROUND(AVG(numero), 4) AS promedio
+FROM numericos
+GROUP BY atributo
+ORDER BY atributo
+['atributo', 'datos_validos', 'ausentes', 'invalidos', 'minimo', 'maximo', 'promedio']
+Total filas: 23
+('age', 141538, 0, 0, Decimal('16'), Decimal('43'), Decimal('25.0886'))
+('delta_avg_age', 141538, 0, 0, Decimal('-8.600000000000001'), Decimal('9.0'), Decimal('0.1197'))
+('delta_avg_mv', 141538, 0, 0, Decimal('-50.54'), Decimal('50.54'), Decimal('-0.1028'))
+('delta_foreigners', 141538, 0, 0, Decimal('-40.0'), Decimal('41.0'), Decimal('-0.2119'))
+('delta_n_players', 141538, 0, 0, Decimal('-58.0'), Decimal('58.0'), Decimal('-0.0837'))
+('delta_source_avg_age', 141538, 0, 0, Decimal('-11.8'), Decimal('19.7'), Decimal('-0.0916'))
+('delta_source_avg_mv', 141538, 0, 0, Decimal('-50.11'), Decimal('151.64'), Decimal('-0.2220'))
+('delta_target_avg_age', 141538, 0, 0, Decimal('-12.8'), Decimal('19.4'), Decimal('-0.2113'))
+('delta_target_avg_mv', 141538, 0, 0, Decimal('-52.61'), Decimal('126.39'), Decimal('-0.1193'))
+('delta_tot_mv', 141538, 0, 0, Decimal('-1447.42'), Decimal('1444.1'), Decimal('-4.0061'))
+('fee_cleaned', 66066, 75472, 0, Decimal('0.0'), Decimal('222.0'), Decimal('1.3960'))
+('market_value', 141538, 0, 0, Decimal('0.01'), Decimal('180.0'), Decimal('1.6336'))
+('source_club_avg_age', 141538, 0, 0, Decimal('18.9'), Decimal('30.6'), Decimal('25.1802'))
+('source_club_avg_mv', 141538, 0, 0, Decimal('0.001'), Decimal('53.61'), Decimal('1.8556'))
+('source_club_foreigners', 141538, 0, 0, Decimal('0.0'), Decimal('42.0'), Decimal('14.3609'))
+('source_club_n_players', 141538, 0, 0, Decimal('11.0'), Decimal('88.0'), Decimal('38.1386'))
+('source_club_tot_mv', 141538, 0, 0, Decimal('0.05'), Decimal('1460.0'), Decimal('70.2068'))
+('target_club_avg_age', 141538, 0, 0, Decimal('18.9'), Decimal('30.6'), Decimal('25.3000'))
+('target_club_avg_mv', 141538, 0, 0, Decimal('0.001'), Decimal('53.61'), Decimal('1.7529'))
+('target_club_foreigners', 141538, 0, 0, Decimal('0.0'), Decimal('42.0'), Decimal('14.1490'))
+('target_club_n_players', 141538, 0, 0, Decimal('11.0'), Decimal('88.0'), Decimal('38.0549'))
+('target_club_tot_mv', 141538, 0, 0, Decimal('0.025'), Decimal('1460.0'), Decimal('66.2007'))
+('year', 141538, 0, 0, Decimal('2005'), Decimal('2024'), Decimal('2015.4407'))
+
+Consulta 10
+SELECT
+    target_country AS pais,
+    target_league AS liga,
+    COUNT(*) AS transferencias
+FROM staging.transferencias_raw
+GROUP BY target_country, target_league
+ORDER BY transferencias DESC
+['pais', 'liga', 'transferencias']
+Total filas: 50
+('Italy', 'Serie A', 9147)
+('England', 'Championship', 7599)
+('England', 'Premier League', 6383)
+('Italy', 'Serie B', 5975)
+('Spain', 'Primera Division', 4981)
+('England', 'League One', 4901)
+('Brazil', 'Campeonato Brasileiro Serie A', 4552)
+('France', 'Ligue 1', 4234)
+('Germany', '1 Bundesliga', 4078)
+('Spain', 'Laliga2', 4041)
+('Netherlands', 'Eredivisie', 3955)
+('Portugal', 'Liga Nos', 3707)
+('Russia', 'Premier Liga', 3654)
+('Mexico', 'Liga Mx Clausura', 3650)
+('Germany', '2 Bundesliga', 3479)
+('Belgium', 'Jupiler Pro League', 3391)
+('Turkey', 'Super Lig', 3346)
+('Russia', '1 Division', 3179)
+('Greece', 'Super League 1', 3048)
+('France', 'Ligue 2', 2854)
+('United States', 'Major League Soccer', 2808)
+('Czech Republic', 'Fortuna Liga', 2807)
+('Colombia', 'Liga Dimayor I', 2737)
+('Netherlands', 'Keuken Kampioen Divisie', 2720)
+('Romania', 'Liga 1', 2644)
+('Scotland', 'Scottish Premiership', 2437)
+('Poland', 'Pko Ekstraklasa', 2410)
+('Ukraine', 'Premier Liga', 2288)
+('Germany', '3 Liga', 2248)
+('Norway', 'Eliteserien', 2217)
+('Switzerland', 'Super League', 2102)
+('Uruguay', 'Primera Division Apertura', 1951)
+('Hungary', 'Nemzeti Bajnoksag', 1905)
+('Croatia', '1 Hnl', 1877)
+('Bulgaria', 'Efbet Liga', 1806)
+('Switzerland', 'Challenge League', 1764)
+('Sweden', 'Allsvenskan', 1540)
+('Slovakia', 'Fortuna Liga', 1439)
+('Austria', 'Bundesliga', 1393)
+('Norway', 'Obos Ligaen', 1392)
+('Scotland', 'Scottish Championship', 1373)
+('Serbia', 'Super Liga Srbije', 1364)
+('Denmark', 'Superligaen', 1360)
+('Chile', 'Primera Division De Chile', 1128)
+('Slovenia', 'Prva Liga', 1128)
+('Iceland', 'Pepsi Max Deild', 730)
+('Estonia', 'Premium Liiga', 646)
+('Republic of Ireland', 'Premier League', 641)
+('Finland', 'Veikkausliiga', 528)
+('Netherlands', 'Tweede Divisie', 1)
+
+Consulta 11
+SELECT
+    nationality,
+    COUNT(DISTINCT player_id) AS jugadores
+FROM staging.transferencias_raw
+GROUP BY nationality
+ORDER BY jugadores DESC
+['nationality', 'jugadores']
+Total filas: 2031
+('Brazil', 1991)
+('Italy', 1879)
+('Spain', 1855)
+('England', 1597)
+('Germany', 1594)
+('Russia', 1342)
+('Netherlands', 1116)
+('Colombia', 1015)
+('Norway', 971)
+('France', 875)
+('Scotland', 816)
+('Croatia', 800)
+('Czech Republic', 774)
+('Poland', 754)
+('Uruguay', 675)
+('Romania', 625)
+('Serbia', 596)
+('Ukraine', 583)
+('Portugal', 573)
+('Mexico', 564)
+('Slovakia', 555)
+('Bulgaria', 511)
+('Greece', 508)
+('Hungary', 489)
+('Belgium', 488)
+('Sweden', 474)
+('Austria', 452)
+('Slovenia', 447)
+('Denmark', 444)
+('Iceland', 373)
+('Switzerland', 367)
+('Chile', 361)
+('Ireland', 359)
+('United States', 353)
+('Argentina, Italy', 336)
+('Brazil, Italy', 274)
+('Nigeria', 268)
+('Argentina', 266)
+('Estonia', 264)
+('Türkiye', 226)
+('Uruguay, Italy', 218)
+('Ghana', 199)
+('Netherlands, Suriname', 185)
+('Finland', 179)
+('Senegal', 151)
+("Cote d'Ivoire", 147)
+('Brazil, Portugal', 144)
+('Cameroon', 135)
+('Bosnia-Herzegovina', 134)
+('Türkiye, Germany', 134)
+('Algeria, France', 128)
+('England, Jamaica', 122)
+('Ireland, England', 105)
+('Switzerland, Italy', 100)
+('Senegal, France', 95)
+('Northern Ireland', 92)
+('Wales', 90)
+('Wales, England', 89)
+('Japan', 88)
+('Morocco, France', 87)
+
+Consulta 12
+SELECT
+    TO_JSONB(t) AS registro,
+    COUNT(*) AS repeticiones
+FROM staging.transferencias_raw AS t
+GROUP BY TO_JSONB(t)
+HAVING COUNT(*) > 1
+['registro', 'repeticiones']
+Total filas: 0
+
+Consulta 13
+SELECT
+    player_id,
+    COUNT(DISTINCT player_name) AS nombres_distintos,
+    STRING_AGG(DISTINCT player_name, ' | ') AS nombres
+FROM staging.transferencias_raw
+GROUP BY player_id
+HAVING COUNT(DISTINCT player_name) > 1
+['player_id', 'nombres_distintos', 'nombres']
+Total filas: 0
+
+Consulta 14
+WITH clubes AS (
+    SELECT
+        source_club_id AS club_id,
+        source_club AS nombre
+    FROM staging.transferencias_raw
+    UNION ALL
+    SELECT
+        target_club_id,
+        target_club
+    FROM staging.transferencias_raw
+)
+SELECT
+    club_id,
+    COUNT(DISTINCT nombre) AS nombres_distintos,
+    STRING_AGG(DISTINCT nombre, ' | ') AS nombres
+FROM clubes
+GROUP BY club_id
+HAVING COUNT(DISTINCT nombre) > 1
+ORDER BY nombres_distintos DESC
+['club_id', 'nombres_distintos', 'nombres']
+Total filas: 938
+('5545', 8, 'Fastav Zlin | FC Fastav Zlin | FC Tescoma Zlin | FC Trinity Zlin | FC Zlin | Tescoma Zlin | Trinity Zlin | Zlin')
+('11107', 6, 'FC Fehérvár | Fehérvár | Fehérvár FC | MOL Vidi FC | Videoton FC | Vidi FC')
+('1322', 6, 'Baumit Jablonec | FK Baumit Jablonec | FK Jablonec | FK Jablonec 97 | Jablonec | Jablonec 97')
+('49702', 6, 'FC Nizhniy Novgorod | FC Pari Nizhniy Novgorod | Nizhny Novgorod | Olimpiets | Olimpiets Nizhniy Novgorod | Pari NN')
+('6890', 6, 'Basaksehir | Basaksehir FK | Büyüksehir Belediyespor | Büyüksehir Bld | Istanbul BBSK | Istanbul Büyüksehir Belediyespor')
+('2331', 5, 'AS Avellino | AS Avellino 1912 | Avellino | US Avellino | US Avellino 1912')
+('3524', 5, 'Clermont FA | Clermont Foot | Clermont Foot 63 | Clermont Foot Auvergne | Clermont Foot Auvergne 63')
+('2781', 5, 'Artmedia Brat. | FC Artmedia Bratislava | FC Artmedia Petrzalka | MFK Petrzalka | Petrzalka')
+('6432', 5, 'Volgar | Volgar Astrakhan | Volgar-Gazprom | Volgar-Gazprom-2 Astrakhan | Volgar-Gazprom Astrakhan')
+('679', 4, 'Athletico-PR | Atlético Paranaense | Atlético-PR | Club Athletico Paranaense')
+('408', 4, 'Ascoli | Ascoli Calcio | Ascoli Calcio 1898 | Ascoli Picchio')
+('2598', 4, '1.FK Pribram | FK Marila Pribram | Marila Pribram | Pribram')
+('2444', 4, 'FC Wacker | FC Wacker Innsbruck | FC Wacker Tirol | Wacker Tirol')
+('4774', 4, 'Chiapas FC | Chiapas FC (- 2017) | Jaguares | Jaguares de Chiapas')
+('37535', 4, 'CA Torque | Club Atlético Torque | Montevideo City Torque | Mvd City Torque')
+('7124', 4, 'QRM | Quevilly Rouen | Quevilly - Rouen Métropole | Quevilly Rouen Métropole')
+('332', 4, 'AS Bari | Bari | FC Bari 1908 | SSC Bari')
+('4284', 4, 'Kansas City | Kansas City Wizards | Sporting Kansas City | Wizards')
+('3714', 4, 'Enisey | Enisey Krasnoyarsk | Metallurg-Enisey | Metallurg-Enisey Krasnoyarsk')
+('133', 4, 'Cambuur L. | Cambuur-Leeuwarden bvo | SC Cambuur | SC Cambuur Leeuwarden')
+('1007', 4, 'FC U Craiova | FC U Craiova 1948 | U. Craiova | Universitatea Craiova')
+('1103', 4, 'Ternana | Ternana Calcio | Ternana U. | Ternana Unicusano Calcio')
+('4172', 4, 'AC Pisa | AC Pisa 1909 | Pisa | Pisa Sporting Club')
+('4565', 4, 'Estudiantes Tecos | Tecos | Tecos de la UAG | UAG Tecos')
+('1434', 4, 'SC Telstar | Stormvogels Telstar | Stormv. Telstar | Telstar')
+('1506', 4, 'Karabükspor | Kardemir DC Karabükspor | Kardemir Karabük | Kardemir Karabükspor')
+('29831', 4, 'FCV Farul | FCV Farul Constanta | FC Viitorul | FC Viitorul Constanta')
+('10483', 4, 'GB Oftasspor | Genclerbirligi Oftasspor | Hacettepe | Hacettepe Spor')
+('566', 4, 'Beerschot AC | Beerschot AC (-2013) | Germ. Beerschot | Germinal Beerschot Antwerpen')
+('932', 4, 'Loko Moscow | Loko Moskau | Lokomotiv Moscow | Lokomotiv Moskau')
+('2431', 4, 'CF Estrela | CF Estrela Amadora | Clube Futebol Estrela da Amadora | Estrela Amadora')
+('6996', 4, 'Goverla | Goverla Uzhgorod (- 2016) | Zakarpattya | Zakarpattya Uzhgorod')
+('2802', 4, 'Airdrieonians | Airdrieonians FC | Airdrie United | Airdrie United FC')
+('4078', 4, 'CF Montréal | Montreal | Montréal | Montreal Impact')
+('432', 3, 'Chicago | Chicago Fire | Chicago Fire FC')
+('20063', 3, 'Podbrezova | Zeleziarne Podbrezova | ZP Sport Podbrezova')
+('17444', 3, 'SC Magna Wiener Neustadt | SC Wiener Neustadt | Wiener Neustadt')
+('2655', 3, 'LR Vicenza | Vicenza | Vicenza Calcio')
+('749', 3, 'Empoli | Empoli FC | FC Empoli')
+('5225', 3, '1. FC Brno | FC Zbrojovka Brno | Zbrojovka Brno')
+('5287', 3, 'Chernomorets N. | Chernomorets Novorossijsk | Chernomorets Nv.')
+('1386', 3, 'Reggina | Reggina 1914 | Reggina Calcio')
+('760', 3, 'Neftochimic | Neftochimic Burgas | PFC Naftex')
+('1058', 3, 'Odd | Odd Grenland | Odds BK')
+('16247', 3, 'PFK Stal Kamyanske (-2018) | Stal D. | Stal Kamyanske')
+('6429', 3, 'FC Universitatea Cluj | U Cluj | Universitatea Cluj')
+('643', 3, 'Haarlem | HFC Haarlem | HFC Haarlem (- 2009)')
+('6441', 3, 'Zhemchuzhina | Жемчужина-Сочи | Жемчужина-Сочи Сочи')
+('3690', 3, 'SKA-Energia | SKA-Energia Khabarovsk | SKA Khabarovsk')
+('20590', 3, 'Itagüí Ditaires | Rionegro Águila | Rionegro Águilas')
+('455', 3, 'FC Rapid | FC Rapid 1923 | Rapid Bucharest')
+('4057', 3, 'Luch-Energia | Luch-Energia Vladivostok | Luch Vladivostok')
+('458', 3, 'Palermo | Palermo FC | US Palermo')
+('813', 3, 'Columbus | Columbus Crew | Columbus Crew SC')
+('13499', 3, 'Astra Giurgiu | Astra Giurgiu (- 2024) | Astra Ploiesti')
+('2374', 3, 'Shinnik | Shinnik Yaroslav | Shinnik Yaroslavl')
+('16650', 3, 'AS Ardealul Tg. Mures (- 2018) | ASA Tg. Mures | FCM Targu Mures')
+('1429', 3, 'AC Cesena | Cesena | Cesena FC')
+('6676', 3, 'Asteras Aktor | Asteras Tripoli | Asteras Tripolis')
+('130', 3, 'Parma | Parma Calcio 1913 | Parma FC')
+
+Consulta 15
+SELECT
+    CASE
+        WHEN NULLIF(TRIM(fee_cleaned), '') IS NULL
+            THEN 'Importe desconocido'
+        WHEN fee_cleaned::NUMERIC = 0
+            THEN 'Importe cero'
+        ELSE 'Importe distinto de cero'
+    END AS categoria,
+    COUNT(*) AS total,
+    ROUND(
+        COUNT(*) * 100.0 /
+        SUM(COUNT(*)) OVER (), 2
+    ) AS porcentaje
+FROM staging.transferencias_raw
+GROUP BY categoria
+ORDER BY total DESC
+['categoria', 'total', 'porcentaje']
+Total filas: 3
+('Importe desconocido', 75472, Decimal('53.32'))
+('Importe cero', 40987, Decimal('28.96'))
+('Importe distinto de cero', 25079, Decimal('17.72'))
+
+Consulta 16
+SELECT
+    MIN(date_of_birth::DATE) AS fecha_minima,
+    MAX(date_of_birth::DATE) AS fecha_maxima
+FROM staging.transferencias_raw
+['fecha_minima', 'fecha_maxima']
+Total filas: 1
+(datetime.date(1963, 7, 21), datetime.date(2008, 2, 29))
+
+Consulta 17
+WITH ligas AS (
+    SELECT
+        source_league_id AS liga_id,
+        source_league AS liga,
+        source_country AS pais
+    FROM staging.transferencias_raw
+    UNION ALL
+    SELECT
+        target_league_id,
+        target_league,
+        target_country
+    FROM staging.transferencias_raw
+)
+SELECT liga_id
+FROM ligas
+GROUP BY liga_id
+HAVING COUNT(DISTINCT liga) > 1
+    OR COUNT(DISTINCT pais) > 1
+['liga_id']
+Total filas: 0
+
+Consulta 18
+SELECT
+    position,
+    COUNT(DISTINCT role) AS roles_distintos
+FROM staging.transferencias_raw
+GROUP BY position
+HAVING COUNT(DISTINCT role) > 1
+['position', 'roles_distintos']
+Total filas: 0
+
+Consulta 19
+WITH clubes AS (
+    SELECT source_club_id AS club_id,
+           source_club AS nombre
+    FROM staging.transferencias_raw
+    UNION ALL
+    SELECT target_club_id, target_club
+    FROM staging.transferencias_raw
+)
+SELECT COUNT(*) AS clubes_con_alias
+FROM (
+    SELECT club_id
+    FROM clubes
+    GROUP BY club_id
+    HAVING COUNT(DISTINCT nombre) > 1
+) AS inconsistencias
+['clubes_con_alias']
+Total filas: 1
+(938,)
+
+Consulta 20
+SELECT
+    atributo,
+    COUNT(*) FILTER (
+        WHERE ABS(original - calculado) > 0.000001
+    ) AS discrepancias
+FROM staging.transferencias_raw AS t
+CROSS JOIN LATERAL (
+    VALUES
+    (
+        'delta_n_players',
+        delta_n_players::NUMERIC,
+        target_club_n_players::NUMERIC
+        - source_club_n_players::NUMERIC
+    ),
+    (
+        'delta_foreigners',
+        delta_foreigners::NUMERIC,
+        target_club_foreigners::NUMERIC
+        - source_club_foreigners::NUMERIC
+    ),
+    (
+        'delta_avg_age',
+        delta_avg_age::NUMERIC,
+        target_club_avg_age::NUMERIC
+        - source_club_avg_age::NUMERIC
+    ),
+    (
+        'delta_avg_mv',
+        delta_avg_mv::NUMERIC,
+        target_club_avg_mv::NUMERIC
+        - source_club_avg_mv::NUMERIC
+    ),
+    (
+        'delta_tot_mv',
+        delta_tot_mv::NUMERIC,
+        target_club_tot_mv::NUMERIC
+        - source_club_tot_mv::NUMERIC
+    ),
+    (
+        'delta_source_avg_age',
+        delta_source_avg_age::NUMERIC,
+        age::NUMERIC - source_club_avg_age::NUMERIC
+    ),
+    (
+        'delta_target_avg_age',
+        delta_target_avg_age::NUMERIC,
+        age::NUMERIC - target_club_avg_age::NUMERIC
+    ),
+    (
+        'delta_source_avg_mv',
+        delta_source_avg_mv::NUMERIC,
+        market_value::NUMERIC
+        - source_club_avg_mv::NUMERIC
+    ),
+    (
+        'delta_target_avg_mv',
+        delta_target_avg_mv::NUMERIC,
+        market_value::NUMERIC
+        - target_club_avg_mv::NUMERIC
+    )
+) AS v(atributo, original, calculado)
+GROUP BY atributo
+ORDER BY atributo
+['atributo', 'discrepancias']
+Total filas: 9
+('delta_avg_age', 0)
+('delta_avg_mv', 0)
+('delta_foreigners', 0)
+('delta_n_players', 0)
+('delta_source_avg_age', 0)
+('delta_source_avg_mv', 0)
+('delta_target_avg_age', 0)
+('delta_target_avg_mv', 0)
+('delta_tot_mv', 0)
+
+Consulta 21
+WITH clubes AS (
+    SELECT
+        source_club_id AS club_id,
+        timestamp AS ventana,
+        source_club_n_players::NUMERIC::INTEGER AS jugadores,
+        source_club_foreigners::NUMERIC::INTEGER AS extranjeros,
+        source_club_avg_age::NUMERIC AS edad_promedio,
+        source_club_avg_mv::NUMERIC AS valor_promedio,
+        source_club_tot_mv::NUMERIC AS valor_total
+    FROM staging.transferencias_raw
+    UNION ALL
+    SELECT
+        target_club_id,
+        timestamp,
+        target_club_n_players::NUMERIC::INTEGER,
+        target_club_foreigners::NUMERIC::INTEGER,
+        target_club_avg_age::NUMERIC,
+        target_club_avg_mv::NUMERIC,
+        target_club_tot_mv::NUMERIC
+    FROM staging.transferencias_raw
+),
+variantes AS (
+    SELECT
+        club_id,
+        ventana,
+        COUNT(DISTINCT (
+            jugadores,
+            extranjeros,
+            edad_promedio,
+            valor_promedio,
+            valor_total
+        )) AS observaciones
+    FROM clubes
+    GROUP BY club_id, ventana
+)
+SELECT
+    COUNT(*) AS total_combinaciones,
+    COUNT(*) FILTER (
+        WHERE observaciones > 1
+    ) AS combinaciones_con_variantes,
+    MAX(observaciones) AS maximo_variantes
+FROM variantes
+['total_combinaciones', 'combinaciones_con_variantes', 'maximo_variantes']
+Total filas: 1
+(29817, 11018, 2)
+
+Consulta 22
+SELECT
+    nationality,
+    COUNT(DISTINCT player_id) AS jugadores
+FROM staging.transferencias_raw
+WHERE nationality ~ '[,;/|]'
+GROUP BY nationality
+ORDER BY jugadores DESC
+LIMIT 20
+['nationality', 'jugadores']
+Total filas: 20
+('Argentina, Italy', 336)
+('Brazil, Italy', 274)
+('Uruguay, Italy', 218)
+('Netherlands, Suriname', 185)
+('Brazil, Portugal', 144)
+('Türkiye, Germany', 134)
+('Algeria, France', 128)
+('England, Jamaica', 122)
+('Ireland, England', 105)
+('Switzerland, Italy', 100)
+('Senegal, France', 95)
+('Wales, England', 89)
+('Morocco, France', 87)
+('England, Nigeria', 84)
+("France, Cote d'Ivoire", 83)
+('Curacao, Netherlands', 82)
+('Netherlands, Morocco', 81)
+('Scotland, England', 81)
+('France, Algeria', 80)
+('Argentina, Spain', 77)
+
+Consulta 23
+SELECT
+    fee,
+    COUNT(*) AS transferencias
+FROM staging.transferencias_raw
+WHERE NULLIF(TRIM(fee_cleaned), '') IS NULL
+GROUP BY fee
+ORDER BY transferencias DESC
+LIMIT 30
+['fee', 'transferencias']
+Total filas: 30
+('loan transfer', 30201)
+('?', 12969)
+('End of loanJun 30, 2023', 1243)
+('End of loanJun 30, 2022', 1187)
+('End of loanJun 30, 2024', 1171)
+('End of loanJun 30, 2021', 1165)
+('End of loanJun 30, 2019', 1136)
+('End of loanJun 30, 2018', 1072)
+('End of loanJun 30, 2016', 1058)
+('End of loanJun 30, 2015', 1024)
+('End of loanJun 30, 2017', 1002)
+('End of loanJun 30, 2014', 988)
+('End of loanJun 30, 2013', 908)
+('End of loanJun 30, 2012', 852)
+('End of loanJun 30, 2010', 823)
+('End of loanJun 30, 2011', 807)
+('End of loanJun 30, 2009', 691)
+('End of loanJun 30, 2008', 635)
+('End of loanJun 30, 2020', 532)
+('End of loanJun 30, 2007', 481)
+('End of loanJun 30, 2006', 473)
+('-', 444)
+('End of loanJun 30, 2005', 374)
+('End of loanDec 31, 2019', 292)
+('End of loanDec 31, 2024', 281)
+('End of loanDec 31, 2022', 269)
+('End of loanDec 31, 2021', 261)
+('End of loanDec 31, 2018', 245)
+('End of loanDec 31, 2023', 241)
+('End of loanDec 31, 2017', 232)
+
+Consulta 24
+-- Consulta 24. Granularidad de estadísticas de clubes
+
+WITH clubes AS (
+    SELECT
+        source_club_id AS club_id,
+        timestamp AS ventana,
+        season,
+        adjusted_season,
+        'origen' AS lado,
+        source_club_n_players AS jugadores,
+        source_club_foreigners AS extranjeros,
+        source_club_avg_age AS edad_promedio,
+        source_club_avg_mv AS valor_promedio,
+        source_club_tot_mv AS valor_total
+    FROM staging.transferencias_limpias
+    UNION ALL
+    SELECT
+        target_club_id,
+        timestamp,
+        season,
+        adjusted_season,
+        'destino',
+        target_club_n_players,
+        target_club_foreigners,
+        target_club_avg_age,
+        target_club_avg_mv,
+        target_club_tot_mv
+    FROM staging.transferencias_limpias
+),
+variantes AS (
+    SELECT
+        criterio,
+        club_id,
+        periodo,
+        complemento,
+        COUNT(DISTINCT (
+            jugadores,
+            extranjeros,
+            edad_promedio,
+            valor_promedio,
+            valor_total
+        )) AS observaciones
+    FROM clubes
+    CROSS JOIN LATERAL (
+        VALUES
+            ('Ventana', ventana, ''),
+            ('Ventana + lado', ventana, lado),
+            ('Temporada', season, ''),
+            ('Temporada ajustada', adjusted_season, ''),
+            ('Ventana + temporada ajustada',
+                ventana, adjusted_season),
+            ('Temporada ajustada + lado',
+                adjusted_season, lado)
+    ) AS v(criterio, periodo, complemento)
+    GROUP BY criterio, club_id, periodo, complemento
+)
+SELECT
+    criterio,
+    COUNT(*) AS combinaciones,
+    COUNT(*) FILTER (
+        WHERE observaciones > 1
+    ) AS conflictos,
+    MAX(observaciones) AS maximo_variantes
+FROM variantes
+GROUP BY criterio
+ORDER BY conflictos, combinaciones
+['criterio', 'combinaciones', 'conflictos', 'maximo_variantes']
+Total filas: 6
+('Ventana', 29817, 11018, 2)
+('Ventana + temporada ajustada', 29817, 11018, 2)
+('Temporada ajustada', 17506, 12010, 2)
+('Temporada', 15583, 12119, 2)
+('Ventana + lado', 55010, 17760, 2)
+('Temporada ajustada + lado', 33497, 20772, 2)
+
+Consulta 25
+-- Consulta 25. Dependencias adicionales del jugador
+
+WITH variantes AS (
+    SELECT
+        player_id,
+        COUNT(DISTINCT player_url_name) AS urls,
+        COUNT(DISTINCT position) AS posiciones,
+        COUNT(DISTINCT role) AS roles,
+        COUNT(DISTINCT current_club) AS clubes_actuales,
+        COUNT(DISTINCT last_club) AS ultimos_clubes
+    FROM staging.transferencias_limpias
+    GROUP BY player_id
+)
+SELECT
+    COUNT(*) FILTER (WHERE urls > 1)
+        AS conflictos_url,
+    COUNT(*) FILTER (WHERE posiciones > 1)
+        AS conflictos_posicion,
+    COUNT(*) FILTER (WHERE roles > 1)
+        AS conflictos_rol,
+    COUNT(*) FILTER (WHERE clubes_actuales > 1)
+        AS conflictos_club_actual,
+    COUNT(*) FILTER (WHERE ultimos_clubes > 1)
+        AS conflictos_ultimo_club
+FROM variantes
+['conflictos_url', 'conflictos_posicion', 'conflictos_rol', 'conflictos_club_actual', 'conflictos_ultimo_club']
+Total filas: 1
+(0, 0, 0, 0, 0)
+
+Consulta 26
+-- Consulta 26. Dependencias de la ventana
+
+SELECT
+    timestamp AS ventana,
+    COUNT(DISTINCT year) AS anios,
+    COUNT(DISTINCT transfer_period) AS periodos,
+    COUNT(DISTINCT season) AS temporadas,
+    COUNT(DISTINCT adjusted_season)
+        AS temporadas_ajustadas
+FROM staging.transferencias_limpias
+GROUP BY timestamp
+HAVING COUNT(DISTINCT year) > 1
+    OR COUNT(DISTINCT transfer_period) > 1
+    OR COUNT(DISTINCT season) > 1
+    OR COUNT(DISTINCT adjusted_season) > 1
+['ventana', 'anios', 'periodos', 'temporadas', 'temporadas_ajustadas']
+Total filas: 0
+
+
+=== sql/12_validacion_final.sql ===
+
+Consulta 1
+-- 1. Validación de cardinalidad origen-destino
+
+SELECT
+    t.transfer_key,
+    COUNT(tc.transfer_key) AS total_lados,
+    COUNT(*) FILTER (
+        WHERE tc.lado = 'origen'
+    ) AS origenes,
+    COUNT(*) FILTER (
+        WHERE tc.lado = 'destino'
+    ) AS destinos
+FROM futbol.transferencia t
+LEFT JOIN futbol.transferencia_club tc
+    ON t.transfer_key = tc.transfer_key
+GROUP BY t.transfer_key
+HAVING COUNT(tc.transfer_key) <> 2
+    OR COUNT(*) FILTER (
+        WHERE tc.lado = 'origen'
+    ) <> 1
+    OR COUNT(*) FILTER (
+        WHERE tc.lado = 'destino'
+    ) <> 1
+['transfer_key', 'total_lados', 'origenes', 'destinos']
+Total filas: 0
+
+Consulta 2
+-- 2. Consistencia entre alias y observación del club
+
+SELECT
+    tc.transfer_key,
+    tc.lado,
+    ca.alias_id,
+    ca.club_id AS club_del_alias,
+    oc.observacion_id,
+    oc.club_id AS club_de_la_observacion
+FROM futbol.transferencia_club tc
+JOIN futbol.club_alias ca
+    ON tc.alias_id = ca.alias_id
+JOIN futbol.observacion_club oc
+    ON tc.observacion_id = oc.observacion_id
+WHERE ca.club_id IS DISTINCT FROM oc.club_id
+['transfer_key', 'lado', 'alias_id', 'club_del_alias', 'observacion_id', 'club_de_la_observacion']
+Total filas: 0
+
+Consulta 3
+-- 3. Consistencia temporal de las observaciones
+
+SELECT
+    t.transfer_key,
+    tc.lado,
+    t.ventana_id AS ventana_transferencia,
+    oc.ventana_id AS ventana_observacion
+FROM futbol.transferencia t
+JOIN futbol.transferencia_club tc
+    ON t.transfer_key = tc.transfer_key
+JOIN futbol.observacion_club oc
+    ON tc.observacion_id = oc.observacion_id
+WHERE t.ventana_id IS DISTINCT FROM oc.ventana_id
+['transfer_key', 'lado', 'ventana_transferencia', 'ventana_observacion']
+Total filas: 0
+
+Consulta 4
+-- 4. Conservación de las claves originales
+
+WITH perdidas AS (
+    SELECT transfer_key
+    FROM staging.transferencias_limpias
+    EXCEPT ALL
+    SELECT transfer_key
+    FROM futbol.transferencia
+),
+adicionales AS (
+    SELECT transfer_key
+    FROM futbol.transferencia
+    EXCEPT ALL
+    SELECT transfer_key
+    FROM staging.transferencias_limpias
+)
+SELECT
+    (SELECT COUNT(*) FROM perdidas) AS transferencias_perdidas,
+    (SELECT COUNT(*) FROM adicionales) AS transferencias_adicionales
+['transferencias_perdidas', 'transferencias_adicionales']
+Total filas: 1
+(0, 0)
+
+Consulta 5
+-- 5. Jugadores sin nacionalidad asociada
+
+SELECT
+    j.jugador_id,
+    j.nombre
+FROM futbol.jugador j
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM futbol.jugador_nacionalidad jn
+    WHERE jn.jugador_id = j.jugador_id
+)
+['jugador_id', 'nombre']
+Total filas: 0
+
+Consulta 6
+-- 10. Comparación bidireccional de atributos
+WITH original AS (
+    SELECT TO_JSONB(t) - 'nationality' - 'categoria_fee' AS datos
+    FROM staging.transferencias_limpias t
+),
+reconstruida AS (
+    SELECT TO_JSONB(t) - 'nationality' AS datos
+    FROM futbol.v_transferencias_reconstruidas t
+),
+perdidas AS (
+    SELECT datos FROM original
+    EXCEPT ALL
+    SELECT datos FROM reconstruida
+),
+adicionales AS (
+    SELECT datos FROM reconstruida
+    EXCEPT ALL
+    SELECT datos FROM original
+)
+SELECT
+    (SELECT COUNT(*) FROM perdidas) AS filas_no_reconstruidas,
+    (SELECT COUNT(*) FROM adicionales) AS filas_espurias
+['filas_no_reconstruidas', 'filas_espurias']
+Total filas: 1
+(0, 0)
+
+Consulta 7
+-- 11. Conservación de nacionalidades
+WITH original AS (
+    SELECT DISTINCT
+        t.player_id AS jugador_id,
+        TRIM(n.nacionalidad) AS nacionalidad
+    FROM staging.transferencias_limpias t
+    CROSS JOIN LATERAL UNNEST(
+        STRING_TO_ARRAY(t.nationality, ',')
+    ) AS n(nacionalidad)
+),
+reconstruida AS (
+    SELECT jugador_id, nacionalidad
+    FROM futbol.jugador_nacionalidad
+),
+perdidas AS (
+    SELECT * FROM original
+    EXCEPT ALL
+    SELECT * FROM reconstruida
+),
+adicionales AS (
+    SELECT * FROM reconstruida
+    EXCEPT ALL
+    SELECT * FROM original
+)
+SELECT
+    (SELECT COUNT(*) FROM original) AS pares_originales,
+    (SELECT COUNT(*) FROM reconstruida) AS pares_reconstruidos,
+    (SELECT COUNT(*) FROM perdidas) AS nacionalidades_perdidas,
+    (SELECT COUNT(*) FROM adicionales) AS nacionalidades_adicionales
+['pares_originales', 'pares_reconstruidos', 'nacionalidades_perdidas', 'nacionalidades_adicionales']
+Total filas: 1
+(52549, 52549, 0, 0)
+
+Consulta 8
+-- 13. Validación de atributos derivados
+SELECT
+    d.atributo,
+    COUNT(*) AS registros_comparados,
+    COUNT(*) FILTER (
+        WHERE (d.original IS NULL) <> (d.reconstruido IS NULL)
+           OR ABS(d.original - d.reconstruido) > 0.000001
+    ) AS discrepancias,
+    MAX(ABS(d.original - d.reconstruido)) AS error_maximo
+FROM staging.transferencias_raw r
+JOIN futbol.v_transferencias_completas t
+    ON TRIM(r.transfer_key) = t.transfer_key
+CROSS JOIN LATERAL (
+    VALUES
+    ('delta_n_players', NULLIF(TRIM(r.delta_n_players), '')::NUMERIC, t.delta_n_players),
+    ('delta_foreigners', NULLIF(TRIM(r.delta_foreigners), '')::NUMERIC, t.delta_foreigners),
+    ('delta_avg_age', NULLIF(TRIM(r.delta_avg_age), '')::NUMERIC, t.delta_avg_age),
+    ('delta_avg_mv', NULLIF(TRIM(r.delta_avg_mv), '')::NUMERIC, t.delta_avg_mv),
+    ('delta_tot_mv', NULLIF(TRIM(r.delta_tot_mv), '')::NUMERIC, t.delta_tot_mv),
+    ('delta_source_avg_age', NULLIF(TRIM(r.delta_source_avg_age), '')::NUMERIC, t.delta_source_avg_age),
+    ('delta_target_avg_age', NULLIF(TRIM(r.delta_target_avg_age), '')::NUMERIC, t.delta_target_avg_age),
+    ('delta_source_avg_mv', NULLIF(TRIM(r.delta_source_avg_mv), '')::NUMERIC, t.delta_source_avg_mv),
+    ('delta_target_avg_mv', NULLIF(TRIM(r.delta_target_avg_mv), '')::NUMERIC, t.delta_target_avg_mv)
+) AS d(atributo, original, reconstruido)
+GROUP BY d.atributo
+ORDER BY d.atributo
+['atributo', 'registros_comparados', 'discrepancias', 'error_maximo']
+Total filas: 9
+('delta_avg_age', 141538, 0, Decimal('3E-15'))
+('delta_avg_mv', 141538, 0, Decimal('6E-15'))
+('delta_foreigners', 141538, 0, Decimal('0.0'))
+('delta_n_players', 141538, 0, Decimal('0.0'))
+('delta_source_avg_age', 141538, 0, Decimal('1.6E-15'))
+('delta_source_avg_mv', 141538, 0, Decimal('1E-14'))
+('delta_target_avg_age', 141538, 0, Decimal('1.6E-15'))
+('delta_target_avg_mv', 141538, 0, Decimal('1E-14'))
+('delta_tot_mv', 141538, 0, Decimal('1E-13'))
+
+Consulta 9
+-- 14. Dimensiones de la reconstrucción completa
+SELECT
+    COUNT(*) AS total_transferencias,
+    COUNT(DISTINCT transfer_key) AS claves_unicas,
+    (SELECT COUNT(*)
+     FROM information_schema.columns
+     WHERE table_schema = 'futbol'
+     AND table_name = 'v_transferencias_completas') AS atributos
+FROM futbol.v_transferencias_completas
+['total_transferencias', 'claves_unicas', 'atributos']
+Total filas: 1
+(141538, 141538, 48)
+
+Consulta 10
+-- 16. Validación de la clasificación reconstruida
+SELECT COUNT(*) AS discrepancias
+FROM staging.transferencias_limpias s
+JOIN futbol.v_transferencias_final f ON s.transfer_key = f.transfer_key
+WHERE s.categoria_fee IS DISTINCT FROM f.categoria_fee
+['discrepancias']
+Total filas: 1
+(0,)
+
+Consulta 11
+-- 17. Distribución de categorías
+SELECT categoria_fee, COUNT(*) AS total
+FROM futbol.v_transferencias_final
+GROUP BY categoria_fee
+ORDER BY total DESC
+['categoria_fee', 'total']
+Total filas: 5
+('Fichaje libre reportado', 40987)
+('Préstamo', 33104)
+('Fin de préstamo', 31629)
+('Importe registrado', 22178)
+('Sin importe conocido', 13640)
+
+Consulta 12
+SELECT count(*) AS ventanas FROM futbol.ventana_transferencia
+['ventanas']
+Total filas: 1
+(40,)
+
+Consulta 13
+SELECT count(*) AS claves_invalidas FROM futbol.v_transferencias_final
+WHERE transfer_key IS DISTINCT FROM player_id||'_'||timestamp||'_'||source_club_id||'_'||target_club_id
+['claves_invalidas']
+Total filas: 1
+(0,)
+
+Consulta 14
+SELECT count(*) AS grupos_duplicados FROM (
+    SELECT player_id,timestamp,source_club_id,target_club_id
+    FROM futbol.v_transferencias_final GROUP BY 1,2,3,4 HAVING count(*)>1
+) q
+['grupos_duplicados']
+Total filas: 1
+(0,)

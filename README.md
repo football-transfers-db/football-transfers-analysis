@@ -6,7 +6,7 @@
 
 Este proyecto tiene como finalidad diseñar, implementar y analizar una base de datos relacional sobre el mercado internacional de transferencias de futbolistas profesionales entre 2005 y 2024.
 
-Mediante PostgreSQL, se realizará la limpieza, transformación y normalización de los datos hasta la cuarta forma normal (4NF). Posteriormente, se desarrollarán consultas SQL avanzadas y una API REST utilizando FastAPI.
+Mediante PostgreSQL se realizó la limpieza, transformación y normalización de los datos. El modelo final se justifica hasta la cuarta forma normal (4NF) bajo los contratos de dominio documentados. Se implementaron seis consultas SQL avanzadas y una API REST utilizando FastAPI.
 
 ### 2. Conjunto de datos
 
@@ -76,7 +76,7 @@ Los siguientes diez atributos aparecen tanto para el club de origen (prefijo `so
 
 Una transferencia vincula un jugador, una ventana y dos participaciones con roles distintos. Cada participación guarda el alias, la liga y la observación estadística reportados en el fichaje. Un club puede tener varios nombres y dos observaciones de un club en la misma ventana pueden tener cifras distintas. La tabla puente de nacionalidades conserva el conjunto reportado para cada jugador en el corte histórico.
 
-#### Esquema auditado antes de la migración 11
+#### Esquema entidad–relación (topología conservada después de la migración 11)
 
 ```mermaid
 erDiagram
@@ -97,7 +97,7 @@ erDiagram
 
 La PK `(transfer_key,lado)` y los triggers diferidos precisan la cardinalidad del diagrama a exactamente dos participaciones. Los identificadores externos, incluido `jugador_id`, son TEXT en el esquema instalado. Los IDs de alias y observación son BIGINT generados por PostgreSQL.
 
-#### Dependencias y forma normal
+#### Dependencias y forma normal: diagnóstico del esquema anterior a 11
 
 | Regla | Alcance |
 |---|---|
@@ -108,9 +108,9 @@ La PK `(transfer_key,lado)` y los triggers diferidos precisan la cardinalidad de
 | `fee_texto → importe` | Compatible con los 3,845 estados de texto observados, incluido el ausente. Si la interpretación es determinista, `transferencia` queda en **2NF** y requiere una regla única para obtener el importe. |
 | `jugador.nombre → nombre_url` | Los 800 nombres compartidos por varios jugadores cumplen esta DF en la muestra. Si la fuente exige que el nombre fije la URL, la ficha también queda en **2NF**. |
 
-Las otras nueve relaciones alcanzan 4NF bajo las dependencias de sus respectivos contratos. La demostración desarrolla los cortes por proyección, los cambios de representación, la conservación y los contraejemplos por tabla. [Demostración y resultados por consulta](docs/normalizacion.md)
+En el esquema anterior a 11, las otras nueve relaciones alcanzaban 4NF bajo las dependencias de sus respectivos contratos. En el modelo final, se adoptaron las fórmulas temporales y de importes como contratos, se retiraron las tres columnas derivables y no se postuló nombre→nombre_url como regla semántica. Bajo las dependencias documentadas, las doce relaciones finales cumplen 4NF; véase la sección 16 de la demostración. La demostración desarrolla los cortes por proyección, los cambios de representación, la conservación y los contraejemplos por tabla. [Demostración y resultados por consulta](docs/normalizacion.md)
 
-#### Verificación del paso 14
+#### Verificación del paso 14 (instantánea histórica anterior a 11)
 
 | Comprobación sobre PostgreSQL 18.6 | Resultado |
 |---|---:|
@@ -121,7 +121,7 @@ Las otras nueve relaciones alcanzan 4NF bajo las dependencias de sus respectivos
 | Discrepancias en nueve deltas con tolerancia 10⁻⁶ / error máximo absoluto | 0 / 10⁻¹³ |
 | Transferencias con lados inválidos / inconsistencias de club / de ventana | 0 / 0 / 0 |
 
-Para reproducir la comprobación tras las pruebas de integridad, ejecutar [10_normalizacion.sql](sql/10_normalizacion.sql) completo. Incluye la consulta 10 literal del script 07 y se ejecuta en una sola instantánea de lectura. Los futuros cambios en transferencia, transferencia_club, club_alias y observacion_club requieren aislamiento `SERIALIZABLE`. FastAPI deberá reintentar la transacción completa ante SQLSTATE `40001`.
+Para reproducir la comprobación tras las pruebas de integridad, ejecutar [10_normalizacion.sql](sql/10_normalizacion.sql) completo. Incluye la consulta 10 literal del script 07 y se ejecuta en una sola instantánea de lectura. Los futuros cambios en transferencia, transferencia_club, club_alias y observacion_club requieren aislamiento `SERIALIZABLE`. FastAPI implementa el reintento de la transacción completa ante SQLSTATE `40001`.
 
 #### Scripts del proyecto
 
@@ -181,7 +181,7 @@ En una base de datos nueva llamada `football_transfers`:
 
 Si se trabaja sobre la base ya poblada, no volver a ejecutar 01–08. El script 11 sustituye la definición de la vista reconstruida, mantiene sus columnas de salida y los ocho triggers, incorpora el contrato de codificación del identificador y elimina tres columnas derivables redundantes de las tablas físicas. No elimina registros. Las 12 entidades y el diagrama de relaciones se conservan.
 
-**Diseño final propuesto:** las temporadas se calculan a partir de año y período; `fee_cleaned` se deriva de `fee` mediante `futbol.fn_importe` conforme al parser contrastado en N19. Se preserva `nombre_url` como descriptor del proveedor por jugador, sin imponer que el nombre visible determine la URL. La función de integridad comprueba la clave textual canónica para impedir duplicados naturales bajo el contrato de identificadores positivos y ventana codificada. Véase [addendum de la demostración](docs/normalizacion.md#16-corrección-final-propuesta). La certificación empírica de la migración requiere ejecutar 11 y 12; no se afirma haberlo hecho desde este paquete.
+**Diseño final implementado:** las temporadas se calculan a partir de año y período; `fee_cleaned` se deriva de `fee` mediante `futbol.fn_importe` conforme al parser contrastado en N19. Se preserva `nombre_url` como descriptor del proveedor por jugador, sin imponer que el nombre visible determine la URL. La función de integridad comprueba la clave textual canónica para impedir duplicados naturales bajo el contrato de identificadores positivos y ventana codificada. Véase [addendum de la demostración](docs/normalizacion.md#16-corrección-final-implementada). El 1 de diciembre de 2026 se ejecutó 11 en la instancia local y se confirmó la eliminación de las tres columnas. Las 14 consultas de 12 se ejecutaron posteriormente sin errores registrados, con cero discrepancias en todas las comparaciones. Véase la evidencia de validación más abajo. No se ha probado una instalación completa desde una base vacía.
 
 ### 10. Análisis de resultados
 
@@ -189,7 +189,7 @@ Si se trabaja sobre la base ya poblada, no volver a ejecutar 01–08. El script 
 
 Resultados ya acreditados en la auditoría: 141,538 transferencias; 75,472 con importe desconocido (53.32%), 40,987 con importe cero (28.96%) y 25,079 con importe positivo (17.72%). La elevada ausencia de importes obliga a reportar cobertura y evitar inferencias de gasto total. Las categorías distinguen préstamos, fines de préstamo y fichajes libres reportados sin afirmar contratos exactos.
 
-Para generar tablas reales y hallazgos automáticamente en `docs/resultados.md` y en este README, ejecutar `python -m api.resultados` con la conexión configurada como se indica abajo. Los resultados aún no generados no se sustituyen por cifras inventadas.
+Para generar tablas reales y hallazgos automáticamente en `docs/resultados.md` y en este README, ejecutar `python -m api.resultados` con la conexión configurada como se indica abajo. Los resultados ya fueron generados localmente y se presentan al final del README y en docs/resultados.md.
 
 ### 11. API REST (FastAPI)
 
@@ -227,7 +227,7 @@ Para claves compuestas repetir `key` en el orden que devuelve GET /tablas; los I
 {"jugador_id":"123","ventana_id":"2024_s","edad":23,"valor_mercado":2.5,"fee_texto":"€1.5m","origen":{"alias_id":1,"liga_id":"L1","observacion_id":1},"destino":{"alias_id":2,"liga_id":"L2","observacion_id":2}}
 ```
 
-Ejemplo de lectura: `curl 'http://127.0.0.1:8000/transferencias?anio=2024&limit=2'`. Con el servidor iniciado, en otra terminal y sobre una réplica, `python -m api.smoke_test` verifica CRUD básico, unicidad y lectura. Esta prueba y la migración no han sido ejecutadas contra la instancia local desde la preparación del paquete.
+Ejemplo de lectura: `curl 'http://127.0.0.1:8000/transferencias?anio=2024&limit=2'`. Con el servidor iniciado, en otra terminal y sobre una réplica, `python -m api.smoke_test` verifica CRUD básico, unicidad y lectura. El 1 de diciembre de 2026 se ejecutó esta prueba contra la instancia local PostgreSQL 18.6: CRUD básico sobre una nacionalidad artificial, conflicto de unicidad, lectura y listado: OK. También se verificó el arranque del servidor y Swagger. No se ha comprobado todavía el ciclo CRUD completo de un evento de transferencia ni la replicación desde cero.
 
 Para generar los resultados en otra terminal activa el mismo entorno y configura DATABASE_URL; luego ejecuta `python -m api.resultados`.
 
@@ -241,6 +241,56 @@ Para generar los resultados en otra terminal activa el mismo entorno y configura
 | api/main.py | API REST y CRUD transaccional |
 | api/resultados.py | Exporta las tablas analíticas a Markdown, no transforma los datos de origen |
 | api/smoke_test.py | Prueba local de API |
+
+### 13. Resultados de exploración y decisiones de diseño
+
+Las 26 consultas de `02_exploracion.sql` se ejecutaron sobre la instancia local el 1 de diciembre de 2026. El [informe de auditoría](docs/auditoria_final_bd.txt) registra las consultas, conteos y resultados (hasta 60 filas por consulta). Las cifras monetarias están en millones de euros.
+
+| Consulta | Resultado principal |
+|---|---|
+| 1–2 | 141,538 registros; 48 atributos. |
+| 3 | 41,734 identificadores de jugador, 50 identificadores de liga en cada lado, 37 países en cada lado; 13 ausencias en fee y 75,472 en fee_cleaned. |
+| 4–5 | Cero grupos de clave duplicada; 2005–2024 y 40 ventanas. |
+| 6 | Edad 16–43 años, promedio 25.09; importe conocido de 0 a 222, media 1.40. |
+| 7 | 17 posiciones; Centre-Forward (27,958), Centre-Back (24,078), Central Midfield (14,701). |
+| 8 | 3,862 movimientos en 2005, 8,435 en 2022 (máximo) y 8,241 en 2024. |
+| 9 | 23 atributos numéricos sin valores inválidos; fee_cleaned tiene 66,066 valores válidos y 75,472 ausentes; valor de mercado entre 0.01 y 180. |
+| 10 | Ligas receptoras por movimientos: Serie A (9,147), Championship (7,599), Premier League (6,383). |
+| 11 | 2,031 cadenas distintas de nacionalidad (incluyen combinaciones, no son 2,031 países). Entre las cadenas individuales: Brazil (1,991), Italy (1,879), Spain (1,855) jugadores. |
+| 12–13 | Cero filas completas duplicadas y cero identificadores de jugador con nombres distintos. |
+| 14, 19 | 938 clubes con varios nombres; el club 5545 tiene ocho variantes. |
+| 15 | 75,472 importes desconocidos (53.32%), 40,987 ceros (28.96%) y 25,079 distintos de cero (17.72%). |
+| 16 | Fechas de nacimiento entre 1963-07-21 y 2008-02-29. |
+| 17–18 | Cero conflictos de liga→nombre/país y posición→rol. |
+| 20 | Cero discrepancias en los nueve deltas a tolerancia 10⁻⁶. |
+| 21 | 29,817 grupos club–ventana; 11,018 con más de una observación, máximo dos. |
+| 22 | Ejemplos de nacionalidad múltiple: Argentina, Italy (336 jugadores); Brazil, Italy (274). |
+| 23 | Entre importes desconocidos: loan transfer (30,201) y ? (12,969), además de finales de préstamo. |
+| 24 | Añadir el lado o cambiar a temporada no elimina los conflictos de estadísticas; ventana + lado presenta 17,760 grupos con variantes. |
+| 25 | Cero conflictos por jugador para URL, posición, rol, club actual y último club en el corte observado. |
+| 26 | Cero conflictos por ventana para año, período, temporada y temporada ajustada. |
+
+**Implicaciones:** los alias se separan de los clubes; las estadísticas se conservan como observaciones y no como una única fila por club–ventana; las nacionalidades se descomponen en una relación puente; los importes desconocidos permanecen NULL; los deltas se reconstruyen, evitando almacenar redundancias. Las regularidades observadas no constituyen automáticamente dependencias válidas para toda instancia futura.
+
+### 14. Evidencia de validación posterior a la migración
+
+El [informe de auditoría](docs/auditoria_final_bd.txt) contiene las 14 consultas de `12_validacion_final.sql`. Se ejecutaron en transacciones individuales de lectura, sin escrituras concurrentes reportadas; no se afirma una única instantánea común.
+
+| Comprobación | Resultado |
+|---|---:|
+| Transferencias reconstruidas / claves únicas / atributos | 141,538 / 141,538 / 48 |
+| Cardinalidad de lados, inconsistencias de club y ventana | 0 / 0 / 0 |
+| Claves originales perdidas / adicionales | 0 / 0 |
+| Filas escalares no reconstruidas / espurias | 0 / 0 |
+| Jugadores sin nacionalidad | 0 |
+| Pares jugador–nacionalidad originales / reconstruidos | 52,549 / 52,549 |
+| Nacionalidades perdidas / adicionales | 0 / 0 |
+| Discrepancias de los nueve deltas / error máximo | 0 / 10⁻¹³ |
+| Discrepancias de categoría | 0 |
+| Ventanas | 40 |
+| Claves canónicas inválidas / grupos naturales duplicados | 0 / 0 |
+
+Cada delta se comparó en las 141,538 transferencias. La igualdad de nacionalidades se interpreta como igualdad de conjuntos, no del texto original ni de su orden. La verificación empírica respalda el modelo final, pero no sustituye la demostración formal de 4NF bajo sus contratos. La replicación integral en una base vacía y la prueba del ciclo CRUD específico de transferencia quedan sin certificar.
 
 <!-- RESULTADOS_GENERADOS_INICIO -->
 ### Resultados obtenidos

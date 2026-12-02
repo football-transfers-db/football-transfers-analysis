@@ -2,7 +2,9 @@
 
 Proyecto: **Análisis del mercado internacional de fichajes de fútbol (2005-2024)**, Bases de Datos, ITAM.
 
-## 1. Dictamen del paso 14
+## 1. Dictamen histórico del paso 14 (antes de 11)
+
+**Estado final actualizado:** la migración 11 se ejecutó el 1 de diciembre de 2026 y la auditoría 12 confirmó todas sus comprobaciones. La clasificación del esquema inicial que sigue se conserva como diagnóstico histórico; para el dictamen final véase §16.
 
 **La consulta 10 de `07_validacion.sql` devolvió 0 filas no reconstruidas y 0 filas espurias** en las 141,538 transferencias. El resultado compara 38 atributos tipados con multiplicidades. También se recuperaron las 181,482 membresías transferencia–nacionalidad y los nueve deltas dentro de 10⁻⁶. Al comparar literalmente las listas de nacionalidades, 18,747 textos difieren. La vista las ordena y vuelve a unir con coma y espacio.
 
@@ -27,9 +29,9 @@ La referencia principal es `Normalizacion_.pdf`, material del profesor, 255 pág
 | Definición de 4NF y relación con BCNF | pp. 217-218 |
 | Algoritmo de descomposición en 4NF | pp. 223-224 |
 
-La copia del repositorio [Normalizacion.pdf](Normalizacion.pdf) tiene 236 páginas y su paginación difiere de la edición de 255 indicada arriba. En la copia local corresponden las páginas 195–197 al teorema de Fagin y 200–201 a 4NF y su implicación de BCNF. La etapa 3 pide identificar las DF y DMV no triviales en el README, justificar el diseño hasta 4NF, presentar un diagrama entidad–relación y documentar los scripts. [Rúbrica del proyecto, p. 3](Proyecto_Final_Rubrica.pdf)
+La copia local de referencia `Normalizacion.pdf` tiene 236 páginas y su paginación difiere de la edición de 255 indicada arriba. En la copia local corresponden las páginas 195–197 al teorema de Fagin y 200–201 a 4NF y su implicación de BCNF. La etapa 3 pide identificar las DF y DMV no triviales en el README, justificar el diseño hasta 4NF, presentar un diagrama entidad–relación y documentar los scripts. Rúbrica del proyecto, p. 3 (material local, no distribuido en GitHub).
 
-Se contrastaron los scripts 01–09 con las columnas, claves, restricciones, índices únicos, vistas y funciones de PostgreSQL. `08_integridad.sql` contiene el validador de una transferencia. `09_pruebas_integridad.sql` ocupa cero bytes en esta copia. La base sí tiene los ocho triggers del paso 13. El archivo 07 contiene dos definiciones de vistas de reconstrucción y el servidor contiene, además, `futbol.v_transferencias_final`. La diferencia afecta la replicación del proyecto desde el repositorio. La evidencia de la auditoría procede de consultas de lectura.
+En la revisión inicial se contrastaron los scripts 01–09 con las columnas, claves, restricciones, índices únicos, vistas y funciones de PostgreSQL. Las discrepancias de archivos descritas a continuación corresponden a aquella copia, no al commit 02f5588; los scripts 07–09 de dicho commit ya incluyen las definiciones y pruebas recuperadas. `08_integridad.sql` contiene el validador de una transferencia. `09_pruebas_integridad.sql` ocupa cero bytes en esta copia. La base sí tiene los ocho triggers del paso 13. El archivo 07 contiene dos definiciones de vistas de reconstrucción y el servidor contiene, además, `futbol.v_transferencias_final`. La diferencia afecta la replicación del proyecto desde el repositorio. La evidencia de la auditoría procede de consultas de lectura.
 
 Se emplean tres etiquetas:
 
@@ -504,9 +506,9 @@ Para satisfacer el criterio de replicación faltan en los scripts las definicion
 - I. J. Heath (1971), [Unacceptable file operations in a relational data base](https://research.ibm.com/publications/unacceptable-file-operations-in-a-relational-data-base). El enunciado y la demostración empleados aquí siguen la formulación del material del curso.
 
 
-## 16. Corrección final propuesta
+## 16. Corrección final implementada
 
-Este addendum distingue el esquema auditado en N00–N20 del esquema propuesto por `sql/11_correcciones_normalizacion.sql`. Los resultados anteriores son históricos. La migración y la auditoría posterior deben ejecutarse localmente antes de declarar verificado el estado final.
+Este addendum distingue el esquema auditado en N00–N20 del esquema implementado mediante `sql/11_correcciones_normalizacion.sql`. Los resultados anteriores son históricos. El 1 de diciembre de 2026 se confirmó la migración local y se ejecutaron satisfactoriamente las 14 consultas de `sql/12_validacion_final.sql`.
 
 ### 16.1. Contratos adoptados
 
@@ -531,4 +533,10 @@ Los cortes de Heath y Fagin ya justificados para las otras relaciones no cambian
 
 ### 16.5. Dictamen final condicionado
 
-Las 12 relaciones propuestas cumplen 4NF respecto de los contratos de DF/DMV adoptados y descritos en esta demostración, no respecto de dependencias accidentales o desconocidas. La conclusión matemática depende de dichos contratos. La comprobación SQL de la migración y la auditoría posterior siguen pendientes de ejecución en PostgreSQL local; no se certifica el estado físico hasta que ambas sean satisfactorias. El código original de auditoría 10 conserva su propósito histórico. Los scripts 08, 09 y 07 de la copia recibida ya incluyen los ocho triggers, las pruebas y la vista final; falta ejecutar la réplica completa para demostrar reproducibilidad.
+Las 12 relaciones finales cumplen 4NF respecto de los contratos de DF/DMV adoptados y descritos en esta demostración, no respecto de dependencias accidentales o desconocidas. La conclusión matemática depende de dichos contratos. La ejecución local de la migración y las comprobaciones de reconstrucción de la auditoría posterior fueron satisfactorias; véase §17. El código original de auditoría 10 conserva su propósito histórico. Los scripts 08, 09 y 07 de la copia recibida ya incluyen los ocho triggers, las pruebas y la vista final; falta ejecutar la réplica completa para demostrar reproducibilidad.
+
+## 17. Evidencia empírica del estado final (1 de diciembre de 2026)
+
+El [informe de ejecución](auditoria_final_bd.txt) conserva las consultas y sus resultados. La auditoría 12 registró cero filas con cardinalidad de lados incorrecta, alias incompatibles o ventanas incongruentes; cero claves perdidas o adicionales; cero jugadores sin nacionalidad; cero filas escalares perdidas o espurias en la comparación bidireccional; 52,549 pares de nacionalidad en ambos lados sin diferencias; 141,538 comparaciones por cada uno de los nueve deltas, cero discrepancias a 10⁻⁶ y error máximo 10⁻¹³; 141,538 transferencias reconstruidas con igual número de claves únicas y 48 atributos; cero discrepancias de categoría; 40 ventanas; cero claves canónicas inválidas y cero grupos duplicados de la clave natural. Las consultas se ejecutaron por separado en transacciones de lectura; no se garantiza una instantánea común.
+
+La igualdad escalar se comprueba respecto de staging tipada y la igualdad de nacionalidades respecto de membresías, no de la representación textual original. La justificación matemática sigue condicionada a las reglas semánticas descritas en §16. La evidencia no certifica una replicación completa desde una base vacía.

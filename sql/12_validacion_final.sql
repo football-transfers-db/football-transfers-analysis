@@ -1,3 +1,5 @@
+-- Auditoría de solo lectura. Ejecutar sin escrituras concurrentes; opcionalmente
+-- envolver en una transacción REPEATABLE READ READ ONLY desde una sesión nueva.
 -- 1. Validación de cardinalidad origen-destino
 
 SELECT
@@ -202,4 +204,3 @@ SELECT count(*) AS grupos_duplicados FROM (
     SELECT player_id,timestamp,source_club_id,target_club_id
     FROM futbol.v_transferencias_final GROUP BY 1,2,3,4 HAVING count(*)>1
 ) q;
-ROLLBACK;
