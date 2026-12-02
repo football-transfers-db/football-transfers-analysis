@@ -162,26 +162,60 @@ Los campos numéricos son edad, año, cantidades de plantilla, edades y valores 
 
 Los importes desconocidos no equivalen a cero. Las valoraciones de Transfermarkt son estimaciones, no mediciones independientes del talento. La selección de ligas y las ausencias pueden sesgar comparaciones internacionales; los clubes actuales corresponden al corte de extracción y no necesariamente al momento del fichaje. Las nacionalidades se tratan como conjuntos sin inferir prioridad. Los datos personales son públicos, pero se limitan al propósito académico. El conjunto publicado ya fue preprocesado; no se desnormalizó una BD propia para simular el ejercicio. La aceptación de la fuente bajo ese criterio de la rúbrica corresponde al profesor.
 
-### 9. Replicación y corrección final
+ ### 9. Replicación y corrección final
 
-Requisitos: PostgreSQL (probado por el equipo originalmente en 18.6), DBeaver o psql, Python 3.10+ para API y generación de reportes. Descargar el CSV del DOI indicado y conservarlo en `data/raw/football_transfers_data.csv` sin editar. No subir el CSV ni credenciales.
+**Requisitos:** PostgreSQL (probado por el equipo en la versión 18.6), DBeaver o psql y Python 3.10+ para la API y la generación de reportes. El entorno local de prueba utilizó Python 3.13.9.
+
+Descargar el archivo original `football_transfers_dataset.csv` desde el DOI indicado en la sección de fuentes. Renombrarlo a `football_transfers_data.csv` y guardarlo en `data/raw/`, sin modificar su contenido. No subir el CSV ni las credenciales al repositorio.
+
+#### Procedimiento de replicación
 
 En una base de datos nueva llamada `football_transfers`:
 
-1. Ejecutar `01_staging.sql`.
-2. Importar el CSV a `staging.transferencias_raw` mediante DBeaver (CSV, encabezado, coma, codificación UTF-8; mapear columnas por nombre). Alternativamente en psql, desde el repositorio:
-   ```
-   \copy staging.transferencias_raw FROM 'data/raw/football_transfers_data.csv' WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
-   ```
-3. Ejecutar 02, 03, 04, 05, 06, 07 y 08 en ese orden. Los scripts que crean tablas y triggers se ejecutan una sola vez en una réplica nueva.
-4. Ejecutar 09 con psql sobre una réplica, y 10 como auditoría del modelo original.
-5. Revisar y ejecutar `11_correcciones_normalizacion.sql` una sola vez, en una sesión nueva con autocommit y sin otras escrituras. Si falla cualquier comprobación, ejecutar ROLLBACK y revisar el error: no continuar.
-6. Ejecutar `12_validacion_final.sql` tras la corrección. El script 10 es histórico y usa columnas que 11 elimina; no debe ejecutarse después de 11.
-7. Ejecutar `13_analisis.sql` para producir los resultados.
+1. Ejecutar `sql/01_staging.sql`.
+2. Importar el CSV a `staging.transferencias_raw` mediante DBeaver, utilizando encabezados, separador de coma, codificación UTF-8 y mapeo de columnas por nombre. Alternativamente, desde psql y desde la raíz del repositorio:
 
-Si se trabaja sobre la base ya poblada, no volver a ejecutar 01–08. El script 11 sustituye la definición de la vista reconstruida, mantiene sus columnas de salida y los ocho triggers, incorpora el contrato de codificación del identificador y elimina tres columnas derivables redundantes de las tablas físicas. No elimina registros. Las 12 entidades y el diagrama de relaciones se conservan.
+   `\copy staging.transferencias_raw FROM 'data/raw/football_transfers_data.csv' WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')`
 
-**Diseño final implementado:** las temporadas se calculan a partir de año y período; `fee_cleaned` se deriva de `fee` mediante `futbol.fn_importe` conforme al parser contrastado en N19. Se preserva `nombre_url` como descriptor del proveedor por jugador, sin imponer que el nombre visible determine la URL. La función de integridad comprueba la clave textual canónica para impedir duplicados naturales bajo el contrato de identificadores positivos y ventana codificada. Véase [addendum de la demostración](docs/normalizacion.md#16-corrección-final-implementada). El 1 de diciembre de 2026 se ejecutó 11 en la instancia local y se confirmó la eliminación de las tres columnas. Las 14 consultas de 12 se ejecutaron posteriormente sin errores registrados, con cero discrepancias en todas las comparaciones. Véase la evidencia de validación más abajo. No se ha probado una instalación completa desde una base vacía.
+3. Ejecutar `sql/03_limpieza.sql` para crear la vista tipada `staging.transferencias_limpias`.
+4. Ejecutar `sql/02_exploracion.sql` y `sql/04_dependencias.sql`. El script 02 se ejecuta después del 03 porque sus últimas consultas dependen de la vista de datos limpios.
+5. Ejecutar los scripts 05, 06, 07 y 08, en ese orden, para construir, poblar y validar el modelo relacional original e implementar las restricciones de integridad.
+6. Ejecutar `sql/09_pruebas_integridad.sql` mediante psql sobre una réplica y `sql/10_normalizacion.sql` como auditoría del modelo anterior a la corrección final.
+7. Revisar y ejecutar `sql/11_correcciones_normalizacion.sql` una sola vez, en una sesión nueva con autocommit y sin escrituras concurrentes. Si alguna comprobación falla, ejecutar `ROLLBACK` y revisar el error antes de continuar.
+8. Ejecutar `sql/12_validacion_final.sql` para comprobar la conservación de los datos y la integridad del modelo corregido.
+9. Ejecutar `sql/13_analisis.sql` para obtener los resultados analíticos.
+
+**Orden completo de ejecución:** 01 → importación del CSV → 03 → 02 → 04 → 05 → 06 → 07 → 08 → 09 → 10 → 11 → 12 → 13.
+
+#### Consideraciones sobre el modelo final
+
+Los scripts de creación y carga están destinados a una réplica nueva. Si se trabaja sobre la base ya poblada y corregida, no deben ejecutarse nuevamente los scripts 01–11. El script 10 es una auditoría histórica y utiliza columnas eliminadas por la migración 11.
+
+El script 11 sustituye la definición de la vista reconstruida, mantiene sus columnas de salida y los ocho triggers, incorpora el contrato de codificación del identificador y elimina tres columnas derivables redundantes de las tablas físicas. No elimina registros. Las doce entidades y el diagrama de relaciones se conservan.
+
+**Diseño final implementado:** las temporadas se calculan a partir del año y período; `fee_cleaned` se deriva de `fee` mediante `futbol.fn_importe`, conforme al parser contrastado en N19. Se preserva `nombre_url` como descriptor del proveedor por jugador, sin imponer que el nombre visible determine la URL.
+
+La función de integridad comprueba la clave textual canónica para impedir duplicados naturales bajo el contrato de identificadores positivos y ventana codificada.
+
+Véase el [addendum de la demostración](docs/normalizacion.md#16-corrección-final-implementada).
+
+#### Evidencia experimental y alcance de la replicación
+
+El 1 de diciembre de 2026 se ejecutó el script 11 en la instancia local y se confirmó la eliminación de las tres columnas redundantes. Posteriormente, las 14 consultas del script 12 se ejecutaron sin errores registrados y con cero discrepancias en las comprobaciones de conservación e integridad.
+
+Los resultados confirmaron:
+
+- 141,538 transferencias reconstruidas.
+- 141,538 claves únicas.
+- 48 atributos reconstruidos.
+- 52,549 pares jugador-nacionalidad conservados.
+- 40 ventanas de transferencia.
+- Cero filas perdidas o espurias en la comparación de atributos escalares.
+- Cero discrepancias en los nueve atributos derivados, bajo una tolerancia de 10⁻⁶.
+
+La evidencia completa se encuentra en [auditoria_final_bd.txt](docs/auditoria_final_bd.txt).
+
+Aunque los scripts necesarios para la replicación están incluidos en el repositorio, todavía no se ha certificado experimentalmente una instalación completa desde una base vacía.
 
 ### 10. Análisis de resultados
 
